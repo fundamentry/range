@@ -1,3 +1,9 @@
+## 3.5.0
+
+### 🚀 Features
+
+- unite and subtract range sets ([f30af30](https://github.com/fundamentry/range/commit/f30af30))
+
 ## 3.4.0
 
 ### 🚀 Features
