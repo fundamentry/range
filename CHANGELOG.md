@@ -1,3 +1,9 @@
+## 3.4.0
+
+### 🚀 Features
+
+- intersect range sets ([66ab170](https://github.com/fundamentry/range/commit/66ab170))
+
 ## 3.3.0
 
 ### 🚀 Features
