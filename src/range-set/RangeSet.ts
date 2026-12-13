@@ -64,6 +64,14 @@ export class RangeSet<
     return this.#ranges.length === 0;
   }
 
+  intersection(other: RangeSet<T>): RangeSet<T> {
+    return RangeSet.from(
+      this.#ranges.flatMap(range =>
+        other.#ranges.flatMap(member => range.intersection(member) ?? [])
+      )
+    );
+  }
+
   span(): Range<T> {
     const first = this.#ranges.at(0);
     const last = this.#ranges.at(-1);

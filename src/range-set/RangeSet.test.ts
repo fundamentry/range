@@ -273,6 +273,140 @@ describe('RangeSet', () => {
     });
   });
 
+  describe('intersection', () => {
+    const format = (rangeSet: RangeSet<TestComparable>) =>
+      rangeSet.asRanges().map(range => range.toString());
+
+    it('must keep the values contained by both range sets', () => {
+      const a = RangeSet.of(
+        Range.closed(new TestComparable(0), new TestComparable(5)),
+        Range.closed(new TestComparable(10), new TestComparable(15))
+      );
+      const b = RangeSet.of(
+        Range.closed(new TestComparable(3), new TestComparable(12))
+      );
+
+      expect(format(a.intersection(b))).toEqual(['[3..5]', '[10..12]']);
+    });
+
+    it('must intersect every pair of overlapping member ranges', () => {
+      const a = RangeSet.of(
+        Range.closed(new TestComparable(0), new TestComparable(4)),
+        Range.closed(new TestComparable(6), new TestComparable(10))
+      );
+      const b = RangeSet.of(
+        Range.closed(new TestComparable(2), new TestComparable(7)),
+        Range.closed(new TestComparable(9), new TestComparable(12))
+      );
+
+      expect(format(a.intersection(b))).toEqual([
+        '[2..4]',
+        '[6..7]',
+        '[9..10]',
+      ]);
+    });
+
+    it('must give the same result regardless of operand order', () => {
+      const a = RangeSet.of(
+        Range.closed(new TestComparable(0), new TestComparable(4)),
+        Range.open(new TestComparable(6), new TestComparable(10))
+      );
+      const b = RangeSet.of(
+        Range.closedOpen(new TestComparable(2), new TestComparable(7)),
+        Range.atLeast(new TestComparable(9))
+      );
+
+      expect(format(a.intersection(b))).toEqual(format(b.intersection(a)));
+    });
+
+    it('must preserve open and closed bounds from either operand', () => {
+      const a = RangeSet.of(
+        Range.open(new TestComparable(0), new TestComparable(10))
+      );
+      const b = RangeSet.of(
+        Range.closed(new TestComparable(0), new TestComparable(3)),
+        Range.closed(new TestComparable(7), new TestComparable(10))
+      );
+
+      expect(format(a.intersection(b))).toEqual(['(0..3]', '[7..10)']);
+    });
+
+    it('must produce an empty range set for disjoint range sets', () => {
+      const a = RangeSet.of(
+        Range.closed(new TestComparable(0), new TestComparable(3))
+      );
+      const b = RangeSet.of(
+        Range.closed(new TestComparable(5), new TestComparable(8))
+      );
+
+      expect(a.intersection(b).isEmpty()).toBe(true);
+    });
+
+    it('must produce an empty range set when ranges touch only at an open bound', () => {
+      const a = RangeSet.of(
+        Range.closedOpen(new TestComparable(1), new TestComparable(3))
+      );
+      const b = RangeSet.of(
+        Range.closed(new TestComparable(3), new TestComparable(5))
+      );
+
+      expect(a.intersection(b).isEmpty()).toBe(true);
+    });
+
+    it('must produce a singleton when ranges touch at a closed bound', () => {
+      const a = RangeSet.of(
+        Range.closed(new TestComparable(1), new TestComparable(3))
+      );
+      const b = RangeSet.of(
+        Range.closed(new TestComparable(3), new TestComparable(5))
+      );
+
+      expect(format(a.intersection(b))).toEqual(['[3..3]']);
+    });
+
+    it('must keep singletons contained by the other range set', () => {
+      const a = RangeSet.of(
+        Range.singleton(new TestComparable(2)),
+        Range.singleton(new TestComparable(8))
+      );
+      const b = RangeSet.of(
+        Range.closed(new TestComparable(0), new TestComparable(5))
+      );
+
+      expect(format(a.intersection(b))).toEqual(['[2..2]']);
+    });
+
+    it('must bound unbounded ranges by the other range set', () => {
+      const a = RangeSet.of(
+        Range.lessThan(new TestComparable(0)),
+        Range.greaterThan(new TestComparable(10))
+      );
+      const b = RangeSet.of(Range.atLeast(new TestComparable(-5)));
+
+      expect(format(a.intersection(b))).toEqual(['[-5..0)', '(10..+∞)']);
+    });
+
+    it('must return the other range set when intersecting with all values', () => {
+      const a = RangeSet.of(Range.all<TestComparable>());
+      const b = RangeSet.of(
+        Range.closed(new TestComparable(1), new TestComparable(3)),
+        Range.open(new TestComparable(5), new TestComparable(8))
+      );
+
+      expect(format(a.intersection(b))).toEqual(['[1..3]', '(5..8)']);
+    });
+
+    it('must produce an empty range set when either operand is empty', () => {
+      const a = RangeSet.of(
+        Range.closed(new TestComparable(1), new TestComparable(3))
+      );
+      const empty = RangeSet.empty<TestComparable>();
+
+      expect(a.intersection(empty).isEmpty()).toBe(true);
+      expect(empty.intersection(a).isEmpty()).toBe(true);
+    });
+  });
+
   describe('span', () => {
     it('must return the minimal range enclosing every member range', () => {
       const rangeSet = RangeSet.of(
