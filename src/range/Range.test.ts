@@ -1044,6 +1044,81 @@ describe('Range', () => {
     });
   });
 
+  describe('difference', () => {
+    const format = (ranges: Range<TestComparable>[]) => ranges.map(String);
+
+    it('must split a range around another range it encloses', () => {
+      const a = Range.closed(new TestComparable(0), new TestComparable(10));
+      const b = Range.closed(new TestComparable(3), new TestComparable(5));
+
+      expect(format(a.difference(b))).toEqual(['[0..3)', '(5..10]']);
+    });
+
+    it('must flip the bound types of the removed range', () => {
+      const a = Range.closed(new TestComparable(0), new TestComparable(10));
+      const b = Range.open(new TestComparable(3), new TestComparable(5));
+
+      expect(format(a.difference(b))).toEqual(['[0..3]', '[5..10]']);
+    });
+
+    it('must keep the part below a range that overlaps the upper end', () => {
+      const a = Range.closed(new TestComparable(0), new TestComparable(5));
+      const b = Range.closed(new TestComparable(3), new TestComparable(9));
+
+      expect(format(a.difference(b))).toEqual(['[0..3)']);
+    });
+
+    it('must keep the part above a range that overlaps the lower end', () => {
+      const a = Range.closed(new TestComparable(3), new TestComparable(9));
+      const b = Range.closed(new TestComparable(0), new TestComparable(5));
+
+      expect(format(a.difference(b))).toEqual(['(5..9]']);
+    });
+
+    it('must return the range unchanged when the ranges are disjoint', () => {
+      const a = Range.closed(new TestComparable(0), new TestComparable(2));
+      const b = Range.closed(new TestComparable(5), new TestComparable(9));
+
+      expect(format(a.difference(b))).toEqual(['[0..2]']);
+      expect(format(b.difference(a))).toEqual(['[5..9]']);
+    });
+
+    it('must keep a range that meets the removed range only at an excluded boundary', () => {
+      const a = Range.closedOpen(new TestComparable(1), new TestComparable(3));
+      const b = Range.closed(new TestComparable(3), new TestComparable(5));
+
+      expect(format(a.difference(b))).toEqual(['[1..3)']);
+    });
+
+    it('must remove a shared closed endpoint', () => {
+      const a = Range.closed(new TestComparable(1), new TestComparable(3));
+      const b = Range.closed(new TestComparable(3), new TestComparable(5));
+
+      expect(format(a.difference(b))).toEqual(['[1..3)']);
+    });
+
+    it('must return nothing when the removed range encloses the range', () => {
+      const a = Range.closed(new TestComparable(3), new TestComparable(5));
+
+      expect(a.difference(Range.all())).toEqual([]);
+      expect(a.difference(a)).toEqual([]);
+    });
+
+    it('must keep unbounded sides that the removed range does not reach', () => {
+      const a = Range.all<TestComparable>();
+      const b = Range.closedOpen(new TestComparable(3), new TestComparable(5));
+
+      expect(format(a.difference(b))).toEqual(['(-∞..3)', '[5..+∞)']);
+    });
+
+    it('must return nothing for an empty range', () => {
+      const a = Range.closedOpen(new TestComparable(3), new TestComparable(3));
+      const b = Range.closed(new TestComparable(5), new TestComparable(9));
+
+      expect(a.difference(b)).toEqual([]);
+    });
+  });
+
   describe('span', () => {
     it('must return the enclosing range when the ranges touch at a shared boundary', () => {
       const a = Range.closed(new TestComparable(3), new TestComparable(5));

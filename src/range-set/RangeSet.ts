@@ -72,6 +72,19 @@ export class RangeSet<
     );
   }
 
+  union(other: RangeSet<T>): RangeSet<T> {
+    return RangeSet.from([...this.#ranges, ...other.#ranges]);
+  }
+
+  difference(other: RangeSet<T>): RangeSet<T> {
+    return RangeSet.from(
+      other.#ranges.reduce<readonly Range<T>[]>(
+        (pieces, removed) => pieces.flatMap(piece => piece.difference(removed)),
+        this.#ranges
+      )
+    );
+  }
+
   span(): Range<T> {
     const first = this.#ranges.at(0);
     const last = this.#ranges.at(-1);

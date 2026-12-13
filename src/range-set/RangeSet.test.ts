@@ -407,6 +407,141 @@ describe('RangeSet', () => {
     });
   });
 
+  describe('union', () => {
+    const format = (rangeSet: RangeSet<TestComparable>) =>
+      rangeSet.asRanges().map(range => range.toString());
+
+    it('must keep the values contained by either range set, merged and sorted', () => {
+      const a = RangeSet.of(
+        Range.closed(new TestComparable(0), new TestComparable(3)),
+        Range.closed(new TestComparable(10), new TestComparable(12))
+      );
+      const b = RangeSet.of(
+        Range.closed(new TestComparable(2), new TestComparable(5)),
+        Range.closed(new TestComparable(20), new TestComparable(22))
+      );
+
+      expect(format(a.union(b))).toEqual(['[0..5]', '[10..12]', '[20..22]']);
+    });
+
+    it('must merge ranges that touch at a bound included by either side', () => {
+      const a = RangeSet.of(
+        Range.closedOpen(new TestComparable(0), new TestComparable(3))
+      );
+      const b = RangeSet.of(
+        Range.closed(new TestComparable(3), new TestComparable(5))
+      );
+
+      expect(format(a.union(b))).toEqual(['[0..5]']);
+    });
+
+    it('must keep ranges apart that touch only at a bound excluded by both', () => {
+      const a = RangeSet.of(
+        Range.closedOpen(new TestComparable(0), new TestComparable(3))
+      );
+      const b = RangeSet.of(
+        Range.openClosed(new TestComparable(3), new TestComparable(5))
+      );
+
+      expect(format(a.union(b))).toEqual(['[0..3)', '(3..5]']);
+    });
+
+    it('must give the same result regardless of operand order', () => {
+      const a = RangeSet.of(
+        Range.lessThan(new TestComparable(0)),
+        Range.singleton(new TestComparable(4))
+      );
+      const b = RangeSet.of(
+        Range.open(new TestComparable(2), new TestComparable(4))
+      );
+
+      expect(format(a.union(b))).toEqual(format(b.union(a)));
+    });
+
+    it('must return the other range set when either operand is empty', () => {
+      const a = RangeSet.of(
+        Range.closed(new TestComparable(1), new TestComparable(3))
+      );
+      const empty = RangeSet.empty<TestComparable>();
+
+      expect(format(a.union(empty))).toEqual(['[1..3]']);
+      expect(format(empty.union(a))).toEqual(['[1..3]']);
+    });
+  });
+
+  describe('difference', () => {
+    const format = (rangeSet: RangeSet<TestComparable>) =>
+      rangeSet.asRanges().map(range => range.toString());
+
+    it('must keep the values contained by the first range set but not the second', () => {
+      const a = RangeSet.of(
+        Range.closed(new TestComparable(0), new TestComparable(10)),
+        Range.closed(new TestComparable(20), new TestComparable(30))
+      );
+      const b = RangeSet.of(
+        Range.closed(new TestComparable(5), new TestComparable(25))
+      );
+
+      expect(format(a.difference(b))).toEqual(['[0..5)', '(25..30]']);
+    });
+
+    it('must punch several holes into a single range', () => {
+      const a = RangeSet.of(
+        Range.closed(new TestComparable(0), new TestComparable(10))
+      );
+      const b = RangeSet.of(
+        Range.singleton(new TestComparable(2)),
+        Range.open(new TestComparable(4), new TestComparable(6)),
+        Range.atLeast(new TestComparable(9))
+      );
+
+      expect(format(a.difference(b))).toEqual(['[0..2)', '(2..4]', '[6..9)']);
+    });
+
+    it('must remove ranges from unbounded ranges', () => {
+      const a = RangeSet.of(Range.all<TestComparable>());
+      const b = RangeSet.of(
+        Range.closed(new TestComparable(0), new TestComparable(3))
+      );
+
+      expect(format(a.difference(b))).toEqual(['(-∞..0)', '(3..+∞)']);
+    });
+
+    it('must return the first range set when the range sets are disjoint', () => {
+      const a = RangeSet.of(
+        Range.closedOpen(new TestComparable(0), new TestComparable(3))
+      );
+      const b = RangeSet.of(
+        Range.closed(new TestComparable(3), new TestComparable(5))
+      );
+
+      expect(format(a.difference(b))).toEqual(['[0..3)']);
+    });
+
+    it('must produce an empty range set when the second range set encloses the first', () => {
+      const a = RangeSet.of(
+        Range.closed(new TestComparable(1), new TestComparable(3)),
+        Range.singleton(new TestComparable(7))
+      );
+      const b = RangeSet.of(
+        Range.closed(new TestComparable(0), new TestComparable(10))
+      );
+
+      expect(a.difference(b).isEmpty()).toBe(true);
+      expect(a.difference(a).isEmpty()).toBe(true);
+    });
+
+    it('must handle empty operands', () => {
+      const a = RangeSet.of(
+        Range.closed(new TestComparable(1), new TestComparable(3))
+      );
+      const empty = RangeSet.empty<TestComparable>();
+
+      expect(format(a.difference(empty))).toEqual(['[1..3]']);
+      expect(empty.difference(a).isEmpty()).toBe(true);
+    });
+  });
+
   describe('span', () => {
     it('must return the minimal range enclosing every member range', () => {
       const rangeSet = RangeSet.of(

@@ -272,6 +272,21 @@ export class Range<
     return new Range(lower, upper);
   }
 
+  difference(other: Range<T>): Range<T>[] {
+    const below = (cut: Cut.Lower<T>) =>
+      cut instanceof BelowAll
+        ? undefined
+        : this.intersection(new Range(new BelowAll<T>(), cut));
+    const above = (cut: Cut.Upper<T>) =>
+      cut instanceof AboveAll
+        ? undefined
+        : this.intersection(new Range(cut, new AboveAll<T>()));
+
+    return [below(other.#lower), above(other.#upper)].filter(
+      (range): range is Range<T> => range !== undefined && !range.isEmpty()
+    );
+  }
+
   clamp(domain: Range.Bounded<T>): Range.Bounded<T>;
 
   clamp(domain: Range<T>): Range<T>;
