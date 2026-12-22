@@ -207,6 +207,25 @@ describe('RangeSet', () => {
       }
     );
 
+    it.each([
+      [-100, true],
+      [0, false],
+      [5, false],
+      [7, true],
+      [10, false],
+      [15, false],
+      [20, true],
+      [100, true],
+    ])('must respect open and unbounded member ranges: %i', (n, expected) => {
+      const withOpenBounds = RangeSet.of(
+        Range.lessThan(new TestComparable(0)),
+        Range.open(new TestComparable(5), new TestComparable(10)),
+        Range.atLeast(new TestComparable(20))
+      );
+
+      expect(withOpenBounds.contains(new TestComparable(n))).toBe(expected);
+    });
+
     it('must return false for every value in an empty range set', () => {
       expect(
         RangeSet.empty<TestComparable>().contains(new TestComparable(0))
@@ -234,6 +253,35 @@ describe('RangeSet', () => {
           Range.closed(new TestComparable(2), new TestComparable(11))
         )
       ).toBe(false);
+    });
+
+    it('must return false when the given range starts before every member range', () => {
+      expect(
+        rangeSet.encloses(
+          Range.closed(new TestComparable(0), new TestComparable(2))
+        )
+      ).toBe(false);
+    });
+
+    it('must respect open and unbounded member ranges', () => {
+      const withOpenBounds = RangeSet.of(
+        Range.open(new TestComparable(5), new TestComparable(10)),
+        Range.atLeast(new TestComparable(20))
+      );
+
+      expect(
+        withOpenBounds.encloses(
+          Range.open(new TestComparable(5), new TestComparable(10))
+        )
+      ).toBe(true);
+      expect(
+        withOpenBounds.encloses(
+          Range.closed(new TestComparable(5), new TestComparable(10))
+        )
+      ).toBe(false);
+      expect(
+        withOpenBounds.encloses(Range.greaterThan(new TestComparable(30)))
+      ).toBe(true);
     });
 
     it('must return false when no member range encloses the given range', () => {

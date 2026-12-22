@@ -1,14 +1,19 @@
 import { type Comparable, type Stringable } from '@fundamentry/trait';
 
-import { type Range } from '#project/range';
+import { Range } from '#project/range';
+
+import { RangesByLowerBound } from './RangesByLowerBound.js';
 
 export class RangeSet<
   T extends Comparable<T> & Stringable,
 > implements Stringable {
   readonly #ranges: readonly Range<T>[];
 
+  readonly #byLowerBound: RangesByLowerBound<T>;
+
   private constructor(ranges: readonly Range<T>[]) {
     this.#ranges = ranges;
+    this.#byLowerBound = RangesByLowerBound.over(ranges);
   }
 
   static from<T extends Comparable<T> & Stringable>(
@@ -49,11 +54,13 @@ export class RangeSet<
   }
 
   contains(value: T): boolean {
-    return this.#ranges.some(range => range.contains(value));
+    return (
+      this.#byLowerBound.floor(Range.singleton(value))?.contains(value) ?? false
+    );
   }
 
   encloses(range: Range<T>): boolean {
-    return this.#ranges.some(member => member.encloses(range));
+    return this.#byLowerBound.floor(range)?.encloses(range) ?? false;
   }
 
   asRanges(): readonly Range<T>[] {
