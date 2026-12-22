@@ -1,3 +1,9 @@
+## 3.5.1
+
+### 🩹 Fixes
+
+- search range sets by binary search ([3509383](https://github.com/fundamentry/range/commit/3509383))
+
 ## 3.5.0
 
 ### 🚀 Features
