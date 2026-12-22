@@ -33,18 +33,27 @@
         "name": "cut",
         "patterns": [
           "src/cut/**"
+        ],
+        "publicFiles": [
+          "src/cut/index.ts"
         ]
       },
       {
         "name": "range",
         "patterns": [
           "src/range/**"
+        ],
+        "publicFiles": [
+          "src/range/index.ts"
         ]
       },
       {
         "name": "range-set",
         "patterns": [
           "src/range-set/**"
+        ],
+        "publicFiles": [
+          "src/range-set/index.ts"
         ]
       }
     ],
