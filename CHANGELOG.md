@@ -1,3 +1,9 @@
+## 3.6.0
+
+### 🚀 Features
+
+- compare range sets by content ([b5a5b49](https://github.com/fundamentry/range/commit/b5a5b49))
+
 ## 3.5.1
 
 ### 🩹 Fixes
