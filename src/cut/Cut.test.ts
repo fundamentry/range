@@ -118,4 +118,14 @@ describe('Cut', () => {
       expect(String(cut)).toBe(expected);
     });
   });
+
+  describe('normalised', () => {
+    it.each([
+      [new BelowAll<Integer>()],
+      [new AboveAll<Integer>()],
+      [new BelowValue(Integer.of(3))],
+    ])('must leave %s as it is', cut => {
+      expect(cut.normalised()).toBe(cut);
+    });
+  });
 });

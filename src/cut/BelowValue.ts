@@ -35,4 +35,8 @@ export class BelowValue<
   override isBelow(value: T): boolean {
     return this.#value[Comparable.symbol](value) <= 0;
   }
+
+  override normalised(): this {
+    return this;
+  }
 }

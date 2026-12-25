@@ -1,5 +1,11 @@
-import { Comparable, Equatable, type Stringable } from '@fundamentry/trait';
+import {
+  Comparable,
+  Discrete,
+  Equatable,
+  type Stringable,
+} from '@fundamentry/trait';
 
+import { BelowValue } from './BelowValue.js';
 import { Cut } from './Cut.js';
 import { ValueCut } from './ValueCut.js';
 
@@ -34,5 +40,19 @@ export class AboveValue<
 
   override isBelow(value: T): boolean {
     return this.#value[Comparable.symbol](value) < 0;
+  }
+
+  override normalised(): Cut.Bounded<T> {
+    const value: T & Partial<Discrete<T>> = this.#value;
+
+    if (!value[Discrete.successor]) return this;
+
+    try {
+      return new BelowValue(value[Discrete.successor]());
+    } catch (error) {
+      if (error instanceof RangeError) return this;
+
+      throw error;
+    }
   }
 }

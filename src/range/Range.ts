@@ -324,4 +324,8 @@ export class Range<
 
     return new Range(canonicalise(this.#lower), canonicalise(this.#upper));
   }
+
+  normalised(): Range<T> {
+    return new Range<T>(this.#lower.normalised(), this.#upper.normalised());
+  }
 }

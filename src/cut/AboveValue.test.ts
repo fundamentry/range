@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import { CodePoint, Integer } from '@fundamentry/scalar';
-import { Comparable, type Stringable } from '@fundamentry/trait';
+import { Comparable, Discrete, type Stringable } from '@fundamentry/trait';
 
 import { AboveAll } from './AboveAll.js';
 import { AboveValue } from './AboveValue.js';
@@ -123,5 +123,32 @@ describe('AboveValue', () => {
         expect(cut.isBelow(new TestComparable(value))).toBe(expected);
       }
     );
+  });
+
+  describe('normalised', () => {
+    it('must become the cut just below the next value', () => {
+      expect(new AboveValue(Integer.of(3)).normalised()).toEqual(
+        new BelowValue(Integer.of(4))
+      );
+    });
+
+    it.each([
+      ['a continuous value', new AboveValue(new TestComparable(3))],
+      ['the last value', new AboveValue(CodePoint.of(0x10ffff))],
+    ])('must stay as it is above %s', (_, cut) => {
+      expect(cut.normalised()).toBe(cut);
+    });
+
+    it('must rethrow an error other than a missing successor', () => {
+      const broken = Object.assign(new TestComparable(1), {
+        [Discrete.successor]: () => {
+          throw new TypeError('Broken successor.');
+        },
+      });
+
+      expect(() => new AboveValue<TestComparable>(broken).normalised()).toThrow(
+        new TypeError('Broken successor.')
+      );
+    });
   });
 });

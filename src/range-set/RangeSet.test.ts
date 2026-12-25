@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { Comparable, type Stringable } from '@fundamentry/trait';
+import { Integer, UnicodeScalarValue } from '@fundamentry/scalar';
+import { Comparable, Equatable, type Stringable } from '@fundamentry/trait';
 
 import { Range } from '#project/range';
 
@@ -182,6 +183,115 @@ describe('RangeSet', () => {
       );
 
       expect(String(rangeSet)).toBe('{[1..3], [10..12]}');
+    });
+  });
+
+  describe('equals', () => {
+    const int = Integer.of;
+    const char = UnicodeScalarValue.of;
+    const last = char(0x10ffff);
+
+    it.each<[string, RangeSet<Integer>, RangeSet<Integer>]>([
+      ['empty sets', RangeSet.empty(), RangeSet.empty()],
+      [
+        'the same ranges',
+        RangeSet.of(Range.closed(int(1), int(3)), Range.atLeast(int(7))),
+        RangeSet.of(Range.atLeast(int(7)), Range.closed(int(1), int(3))),
+      ],
+      [
+        'adjacent ranges and their union',
+        RangeSet.of(Range.singleton(int(1)), Range.closed(int(2), int(3))),
+        RangeSet.of(Range.closed(int(1), int(3))),
+      ],
+      [
+        'different bound types',
+        RangeSet.of(Range.closedOpen(int(1), int(2))),
+        RangeSet.of(Range.closed(int(1), int(1))),
+      ],
+      [
+        'different unbounded forms',
+        RangeSet.of(Range.lessThan(int(1)), Range.greaterThan(int(4))),
+        RangeSet.of(Range.atMost(int(0)), Range.atLeast(int(5))),
+      ],
+      [
+        'a range between neighbours and the empty set',
+        RangeSet.of(Range.open(int(1), int(2))),
+        RangeSet.empty(),
+      ],
+    ])('must equal for %s', (_, a, b) => {
+      expect(a.equals(b)).toBe(true);
+      expect(b.equals(a)).toBe(true);
+    });
+
+    it.each<[string, RangeSet<Integer>]>([
+      ['the empty set', RangeSet.empty()],
+      ['a smaller set', RangeSet.of(Range.closed(int(1), int(2)))],
+      [
+        'a set with a gap',
+        RangeSet.of(Range.singleton(int(1)), Range.singleton(int(3))),
+      ],
+      [
+        'a set with a further range',
+        RangeSet.of(Range.closed(int(1), int(3)), Range.singleton(int(9))),
+      ],
+    ])('must not equal %s', (_, other) => {
+      const rangeSet = RangeSet.of(Range.closed(int(1), int(3)));
+
+      expect(rangeSet.equals(other)).toBe(false);
+      expect(other.equals(rangeSet)).toBe(false);
+    });
+
+    it('must compare sets that reach the last value', () => {
+      const closed = RangeSet.of(Range.closed(char('b'), last));
+      const openClosed = RangeSet.of(Range.openClosed(char('a'), last));
+      const beyond = RangeSet.of(Range.greaterThan(last));
+
+      expect(closed.equals(openClosed)).toBe(true);
+      expect(closed.equals(beyond)).toBe(false);
+      expect(beyond.equals(RangeSet.of(Range.greaterThan(last)))).toBe(true);
+    });
+
+    it('must compare the merged ranges of continuous values', () => {
+      const zero = new TestComparable(0);
+      const one = new TestComparable(1);
+      const two = new TestComparable(2);
+      const whole = RangeSet.of(Range.closed(zero, two));
+
+      expect(
+        whole.equals(
+          RangeSet.of(Range.closedOpen(zero, one), Range.closed(one, two))
+        )
+      ).toBe(true);
+      expect(
+        whole.equals(RangeSet.of(Range.singleton(zero), Range.closed(one, two)))
+      ).toBe(false);
+      expect(whole.equals(RangeSet.of(Range.closedOpen(zero, two)))).toBe(
+        false
+      );
+    });
+
+    it.each([
+      ['a set of another scalar', RangeSet.of(Range.closed(char(1), char(3)))],
+      ['a range', Range.closed(int(1), int(3))],
+      ['undefined', undefined],
+      ['a string', '{[1..3]}'],
+    ])('must not equal %s', (_, other) => {
+      expect(RangeSet.of(Range.closed(int(1), int(3))).equals(other)).toBe(
+        false
+      );
+    });
+  });
+
+  describe('[Equatable.symbol]', () => {
+    it('must delegate to equals', () => {
+      const rangeSet = RangeSet.of(Range.singleton(Integer.of(1)));
+      const same = RangeSet.of(Range.closedOpen(Integer.of(1), Integer.of(2)));
+      const other = RangeSet.of(Range.singleton(Integer.of(2)));
+
+      expect(Equatable.equals(rangeSet, same)).toBe(true);
+      expect(Equatable.equals(rangeSet, other)).toBe(false);
+      expect(rangeSet).toEqual(same);
+      expect(rangeSet).not.toEqual(other);
     });
   });
 
@@ -622,6 +732,32 @@ describe('RangeSet', () => {
       expect(() => RangeSet.empty<TestComparable>().span()).toThrow(
         new RangeError('Cannot compute span of an empty range set.')
       );
+    });
+  });
+
+  describe('normalised', () => {
+    it('must merge discrete ranges with no value between them', () => {
+      const rangeSet = RangeSet.of(
+        Range.singleton(Integer.of(1)),
+        Range.closed(Integer.of(2), Integer.of(3))
+      );
+
+      expect(rangeSet.normalised().toString()).toBe('{[1..4)}');
+    });
+
+    it('must drop discrete ranges that hold no value', () => {
+      const rangeSet = RangeSet.of(Range.open(Integer.of(1), Integer.of(2)));
+
+      expect(rangeSet.normalised().isEmpty()).toBe(true);
+    });
+
+    it('must keep the ranges of continuous values', () => {
+      const rangeSet = RangeSet.of(
+        Range.singleton(new TestComparable(1)),
+        Range.openClosed(new TestComparable(2), new TestComparable(3))
+      );
+
+      expect(rangeSet.normalised().toString()).toBe('{[1..1], (2..3]}');
     });
   });
 });

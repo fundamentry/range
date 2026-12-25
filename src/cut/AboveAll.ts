@@ -7,6 +7,10 @@ export class AboveAll<T extends Comparable<T> & Stringable> extends Cut<T> {
     return false;
   }
 
+  override normalised(): this {
+    return this;
+  }
+
   override compareTo(other: Cut<T>): number {
     return other instanceof AboveAll ? 0 : 1;
   }

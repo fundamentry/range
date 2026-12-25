@@ -21,6 +21,8 @@ export abstract class Cut<T extends Comparable<T> & Stringable>
 {
   abstract isBelow(value: T): boolean;
 
+  abstract normalised(): Cut<T>;
+
   abstract compareTo(other: Cut<T>): number;
 
   abstract equals(other: unknown): boolean;

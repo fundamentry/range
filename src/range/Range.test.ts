@@ -1336,4 +1336,29 @@ describe('Range', () => {
       );
     });
   });
+
+  describe('normalised', () => {
+    const last = CodePoint.of(0x10ffff);
+
+    it('must canonicalise bounds that have a successor', () => {
+      expect(
+        Range.openClosed(Integer.of(0), Integer.of(2)).normalised().toString()
+      ).toBe('[1..3)');
+    });
+
+    it('must keep only the bound that has no successor', () => {
+      const range = Range.openClosed(CodePoint.of('a'), last).normalised();
+
+      expect(range).toEqual(Range.closed(CodePoint.of('b'), last));
+    });
+
+    it('must keep the bounds of continuous values', () => {
+      const range = Range.openClosed(
+        new TestComparable(0),
+        new TestComparable(2)
+      );
+
+      expect(range.normalised().toString()).toBe('(0..2]');
+    });
+  });
 });

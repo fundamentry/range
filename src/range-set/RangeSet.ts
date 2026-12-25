@@ -1,12 +1,16 @@
-import { type Comparable, type Stringable } from '@fundamentry/trait';
+import {
+  type Comparable,
+  Equatable,
+  type Stringable,
+} from '@fundamentry/trait';
 
 import { Range } from '#project/range';
 
 import { RangesByLowerBound } from './RangesByLowerBound.js';
 
-export class RangeSet<
-  T extends Comparable<T> & Stringable,
-> implements Stringable {
+export class RangeSet<T extends Comparable<T> & Stringable>
+  implements Equatable, Stringable
+{
   readonly #ranges: readonly Range<T>[];
 
   readonly #byLowerBound: RangesByLowerBound<T>;
@@ -45,8 +49,24 @@ export class RangeSet<
     return new RangeSet([]);
   }
 
+  equals(other: unknown): boolean {
+    if (!(other instanceof RangeSet)) return false;
+
+    const ranges = this.normalised().#ranges;
+    const others = other.normalised().#ranges;
+
+    return (
+      ranges.length === others.length &&
+      ranges.every((range, index) => range.equals(others[index]))
+    );
+  }
+
   toString(): string {
     return `{${this.#ranges.map(String).join(', ')}}`;
+  }
+
+  [Equatable.symbol](other: unknown): boolean {
+    return this.equals(other);
   }
 
   [Symbol.toPrimitive](): string {
@@ -100,5 +120,9 @@ export class RangeSet<
       throw new RangeError('Cannot compute span of an empty range set.');
 
     return first.span(last);
+  }
+
+  normalised(): RangeSet<T> {
+    return RangeSet.from(this.#ranges.map(range => range.normalised()));
   }
 }
